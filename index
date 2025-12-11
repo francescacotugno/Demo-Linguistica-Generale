@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>FRAG – Teonimi Germania/Gallia/Britannia</title>
+
+    <!-- Leaflet CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
+
+      header {
+        padding: 0.75rem 1rem;
+        background: #222;
+        color: #f5f5f5;
+      }
+
+      header h1 {
+        font-size: 1.2rem;
+        margin: 0;
+      }
+
+      header p {
+        margin: 0.2rem 0 0;
+        font-size: 0.85rem;
+        opacity: 0.85;
+      }
+
+      #map {
+        flex: 1;
+      }
+
+      .popup-teonimo {
+        font-weight: 600;
+        font-size: 1rem;
+      }
+
+      .popup-luogo {
+        font-size: 0.9rem;
+        color: #555;
+      }
+
+      .popup-testo {
+        margin-top: 0.4rem;
+        font-size: 0.85rem;
+        line-height: 1.3;
+      }
+
+      .popup-rif {
+        margin-top: 0.4rem;
+        font-size: 0.8rem;
+        color: #333;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h1>FRAG – Alcune dediche teonimiche</h1>
+      <p> Lezione di Linguistica Generale - Francesca Cotugno </p>
+    </header>
+
+    <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+
+    <script>
+      // Dati INCOLLATI DIRETTAMENTE QUI (come fa Folium)
+      var inscriptions = [
+        {
+          token_id: 1,
+          luogo: "Köln",
+          provincia: "Germania Inferior",
+          longitudine: 6.960279,
+          latitudine: 50.937531,
+          testo:
+            "Deae Hariasae | HDTI Ulpius | Acutus dup(licarius) al(ae) | Sulp(iciae) sing(ularis) co(n)s(ularis) | cives Traianenses | v(otum) s(olvit) l(ibens) m(erito) Crispino et | Aeliano co(n)s(ulibus)",
+          teonimo: "Hariasa",
+          rif: "CIL 13, 08185 | RSK 00033 | IKoeln 00046 | D 04743"
+        },
+        {
+          token_id: 2,
+          luogo: "Noville",
+          provincia: "Gallia Belgica",
+          longitudine: 5.76104,
+          latitudine: 50.06386,
+          testo:
+            "Deo Entarabo et Genio (curiae) Ollodag(i) porticum quam Velugnius Ingenuus promiserat post obitum eius Sollavius Victor fil(ius) adoptivos fecit",
+          teonimo: "Entarabus",
+          rif: "ILB (2. Aufl.) 062 | CIL 13, 03632 | ILS 4564"
+        },
+        {
+          token_id: 3,
+          luogo: "Niersbach",
+          provincia: "Gallia Belgica",
+          longitudine: 6.740971,
+          latitudine: 49.940947,
+          testo:
+            "Deo Intarabo | ex imperio Q(uintus) Solimarius Bitus aedem cum suis ornamentis consacravit l(ibens) m(erito)",
+          teonimo: "Entarabus",
+          rif: "CIL 13, 04128 | D 04563"
+        },
+        {
+          token_id: 4,
+          luogo: "Inveresk",
+          provincia: "Britannia",
+          longitudine: -3.04176,
+          latitudine: 55.933217,
+          testo:
+            "Apollini | Granno | Q(uintus) Lusius Sabinianus proc(urator) Aug(usti) v(otum) s(olvit) l(ibens) m(erito)",
+          teonimo: "Apollo Grannus",
+          rif: "CIL 07, 01082 | RIB 2132 | PIR (2. Aufl.) L 440"
+        },
+        {
+          token_id: 5,
+          luogo: "Iversheim",
+          provincia: "Germania Inferior",
+          longitudine: 6.76985,
+          latitudine: 50.582024,
+          testo:
+            "In h(onorem) d(omus) d(ivinae) Hlutenae sacrum pro salute Imp(eratoris) Caes(aris) Severi Alexandri Pii Fel(icis) Invicti Aug(usti) et Iul(iae) Mamae(a)e matris Aug(usti) n(ostri) vexillat(io) leg(ionis) I M(inerviae) Sever(ianae) P(iae) F(idelis) agente in c[alcariis(?)",
+          teonimo: "Hlutena",
+          rif: "CIL 13, 07944 | D 04745 (p. 183) | Lehner 00238 | ER-03-08, 00006"
+        }
+      ];
+
+      // Inizializza la mappa
+      var map = L.map("map").setView([50.2, 6.5], 6);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+
+      var bounds = [];
+
+      inscriptions.forEach(function (insc) {
+        var lat = insc.latitudine;
+        var lng = insc.longitudine;
+
+        var marker = L.marker([lat, lng]).addTo(map);
+
+        var popupHtml =
+          '<div class="popup-content">' +
+          '<div class="popup-teonimo">' +
+          insc.teonimo +
+          "</div>" +
+          '<div class="popup-luogo">' +
+          insc.luogo +
+          " (" +
+          insc.provincia +
+          ")</div>" +
+          '<div class="popup-testo">' +
+          insc.testo +
+          "</div>" +
+          '<div class="popup-rif"><strong>Rif.:</strong> ' +
+          insc.rif +
+          "</div>" +
+          "</div>";
+
+        marker.bindPopup(popupHtml);
+        bounds.push([lat, lng]);
+      });
+
+      if (bounds.length > 0) {
+        map.fitBounds(bounds, { padding: [40, 40] });
+      }
+    </script>
+  </body>
+</html>
